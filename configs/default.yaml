@@ -1,0 +1,48 @@
+# FinEduTwin-HPC canonical defaults.
+# Every scientific assumption lives here — never inside generator functions.
+
+target_student_term_records: 10000
+batch_student_size: 25000          # students per generation batch
+random_seed: 20240101
+
+academic_year_range: [2018, 2024]
+terms_per_year: 2
+max_terms_per_student: 12          # i.e. 6 years; dropout/graduation truncates earlier
+
+number_of_institutions: 25
+number_of_programmes: 120
+
+student_dropout_probability: 0.06  # baseline; modified by risk model
+tuition_distribution:  {low: 800.0,   high: 3500.0,  currency: "USD"}     # annual
+scholarship_distribution: {low: 0.0,  high: 0.85,     mean_eligible: 0.35}
+attendance_distribution:  {low: 40.0, high: 100.0}
+prior_academic_distribution: {mean: 72.0, sd: 10.0, low: 45.0, high: 98.0}
+
+institutional_financial_parameters:
+  tuition_operational_cost_ratio: 0.72
+  scholarship_cost_ratio: 0.55
+  research_revenue_intensity: 0.18
+  government_grant_per_student: 900.0
+  debt_to_revenue_ratio_default: 0.45
+  liquidity_ratio_default: 1.25
+
+temporal_correlation_parameters:
+  cgpa_autoregressive: 0.75
+  attendance_autoregressive: 0.60
+  financial_stress_autoregressive: 0.65
+  enrolment_volatility_window: 4
+
+output_format: parquet
+compression: zstd
+compression_level: 3
+partition_columns: [academic_year, academic_term]
+checkpoint_frequency: 1            # checkpoint every batch
+checkpoint_dir: outputs/checkpoints
+
+parallel_workers: 1                # local default; multiprocessing opt-in
+validation_sample_size: 50000
+
+outcome_thresholds:
+  student_success_cgpa: 2.0
+  dropout_risk_high: 0.55
+  institutional_risk_high: 0.60

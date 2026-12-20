@@ -1,0 +1,31 @@
+# FinEduTwin-HPC — operational generation reference.
+# Documents the runtime knobs that do NOT affect scientific validity.
+# Values here should match configs/default.yaml; this file exists so users
+# can see the operational surface at a glance.
+
+operational:
+  output_format: parquet
+  compression: zstd
+  compression_level: 3
+  partition_columns: [academic_year, academic_term]
+  checkpoint_frequency: 1
+  checkpoint_dir: outputs/checkpoints
+  parallel_workers: 1
+  validation_sample_size: 50_000
+
+# Guidance for choosing batch_student_size by available RAM:
+batch_size_guidance:
+  lt_4gb_free_ram: 25_000
+  between_4gb_8gb: 100_000
+  gt_8gb_free_ram: 250_000
+
+notes: |
+  - Batch size affects runtime and peak RAM, never the generated data.
+    Deterministic output is guaranteed by (random_seed, batch_id) RNG
+    derivation; batch size only changes how many batches are produced.
+  - Checkpoint frequency of 1 means a checkpoint is written after every
+    batch. On a 100M run (~56 batches) that is ~56 JSON writes total —
+    negligible overhead, maximum resumability.
+  - parallel_workers is reserved for a future multiprocessing implementation.
+    Local generation is single-process by design; determinism under
+    parallelism requires further RNG-stream analysis.

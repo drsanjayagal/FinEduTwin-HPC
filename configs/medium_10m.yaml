@@ -1,0 +1,7 @@
+# 10M student-term profile — intermediate scale test before 100M.
+# Expected: ~55 batches, ~25-40 minutes on a 4-core laptop, peak RAM ~600 MB.
+target_student_term_records: 10_000_000
+batch_student_size: 25_000
+number_of_institutions: 40
+number_of_programmes: 200
+random_seed: 20240101

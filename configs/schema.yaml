@@ -1,0 +1,436 @@
+# FinEduTwin-HPC — column-level schema contracts.
+# Machine-readable reference for downstream tooling. This file is NOT loaded
+# by the generator at runtime; it documents what the generator produces so
+# external validators, feature-set builders, and dataset consumers can rely
+# on stable column names and types.
+#
+# Uses block style throughout (no flow mappings/sequences) to keep the file
+# unambiguous for PyYAML and safe under any YAML parser version.
+
+version: "0.1.0"
+
+tables:
+
+  students:
+    grain: "one row per synthetic student"
+    primary_key: student_id
+    columns:
+      student_id:
+        dtype: Utf8
+        pattern: "^STU_\\d{10}$"
+      synthetic_person_id:
+        dtype: Utf8
+        note: "1:1 with student_id in this implementation"
+      admission_cohort:
+        dtype: Int32
+      admission_year:
+        dtype: Int32
+      admission_term:
+        dtype: Utf8
+        values:
+          - Fall
+          - Spring
+      gender_category:
+        dtype: Utf8
+        values:
+          - Female
+          - Male
+          - Nonbinary
+          - PreferNotToSay
+      age_at_admission:
+        dtype: Int32
+      socioeconomic_category:
+        dtype: Utf8
+        values:
+          - Low
+          - LowerMiddle
+          - Middle
+          - UpperMiddle
+          - High
+      family_income_bracket:
+        dtype: Float64
+      geographic_region:
+        dtype: Utf8
+        values:
+          - North
+          - South
+          - East
+          - West
+          - Central
+          - Metro
+          - Rural
+      urban_rural_category:
+        dtype: Utf8
+        values:
+          - Urban
+          - Suburban
+          - Rural
+      prior_academic_performance:
+        dtype: Float64
+      entrance_score:
+        dtype: Float64
+      first_generation_student:
+        dtype: Int8
+        values: [0, 1]
+      scholarship_eligibility:
+        dtype: Int8
+        values: [0, 1]
+
+  institutions:
+    grain: "one row per synthetic institution"
+    primary_key: institution_id
+    columns:
+      institution_id:
+        dtype: Utf8
+        pattern: "^INST_\\d{5}$"
+      institution_type:
+        dtype: Utf8
+        values:
+          - PublicUniversity
+          - PrivateUniversity
+          - TechnicalCollege
+          - CommunityCollege
+      institution_size_category:
+        dtype: Utf8
+        values:
+          - Small
+          - Medium
+          - Large
+          - VeryLarge
+      university_funding_model:
+        dtype: Utf8
+        values:
+          - Government
+          - Mixed
+          - Endowment
+          - TuitionDriven
+      geographic_region:
+        dtype: Utf8
+      institution_age_category:
+        dtype: Utf8
+        values:
+          - Established
+          - Growing
+          - New
+      programme_diversity:
+        dtype: Float64
+        range: [0.0, 1.0]
+      faculty_student_ratio:
+        dtype: Float64
+        range: [0.0, 0.5]
+      infrastructure_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      research_intensity:
+        dtype: Float64
+        range: [0.0, 1.0]
+      institutional_reputation_index:
+        dtype: Float64
+        range: [0.0, 100.0]
+      operational_efficiency_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+
+  programmes:
+    grain: "one row per synthetic programme"
+    primary_key: programme_id
+    foreign_keys:
+      institution_id: institutions.institution_id
+    columns:
+      programme_id:
+        dtype: Utf8
+        pattern: "^PROG_\\d{6}$"
+      institution_id:
+        dtype: Utf8
+      discipline_category:
+        dtype: Utf8
+        values:
+          - Engineering
+          - Business
+          - HealthSciences
+          - Humanities
+          - SocialSciences
+          - NaturalSciences
+          - Education
+          - Arts
+      programme_level:
+        dtype: Utf8
+        values:
+          - Undergraduate
+          - Postgraduate
+      programme_duration:
+        dtype: Int32
+      annual_tuition_fee:
+        dtype: Float64
+      programme_capacity:
+        dtype: Int32
+      programme_demand_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      employability_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      academic_difficulty_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+
+  student_academic:
+    grain: "one row per student per academic term"
+    composite_primary_key: [student_id, academic_year, academic_term]
+    foreign_keys:
+      student_id: students.student_id
+      institution_id: institutions.institution_id
+      programme_id: programmes.programme_id
+    partitioning: [academic_year, academic_term]
+    columns:
+      student_id:
+        dtype: Utf8
+      institution_id:
+        dtype: Utf8
+      programme_id:
+        dtype: Utf8
+      academic_year:
+        dtype: Int32
+      academic_term:
+        dtype: Utf8
+        values:
+          - Fall
+          - Spring
+      semester_number:
+        dtype: Int32
+        range: [1, 20]
+      course_load:
+        dtype: Int32
+        range: [2, 6]
+      attendance_percentage:
+        dtype: Float64
+        range: [40.0, 100.0]
+      internal_assessment_score:
+        dtype: Float64
+        range: [0.0, 100.0]
+      examination_score:
+        dtype: Float64
+        range: [0.0, 100.0]
+      assignment_completion_rate:
+        dtype: Float64
+        range: [0.0, 1.0]
+      learning_engagement_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      previous_semester_cgpa:
+        dtype: Float64
+        range: [0.0, 4.0]
+      current_semester_cgpa:
+        dtype: Float64
+        range: [0.0, 4.0]
+      backlog_count:
+        dtype: Int32
+      academic_progress_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      academic_stress_proxy:
+        dtype: Float64
+        range: [0.0, 1.0]
+      dropout_risk_score:
+        dtype: Float64
+        range: [0.0, 1.0]
+      student_success_label:
+        dtype: Int8
+        values: [0, 1]
+        target: true
+      retention_status:
+        dtype: Utf8
+        values:
+          - Retained
+          - Dropped
+          - Graduated
+          - OnLeave
+        target: true
+      completion_status:
+        dtype: Utf8
+        values:
+          - InProgress
+          - Completed
+          - DroppedOut
+        target: true
+
+  student_financial:
+    grain: "one row per student per academic term"
+    composite_primary_key: [student_id, academic_year, academic_term]
+    foreign_keys:
+      student_id: students.student_id
+      institution_id: institutions.institution_id
+    partitioning: [academic_year, academic_term]
+    columns:
+      student_id:
+        dtype: Utf8
+      institution_id:
+        dtype: Utf8
+      academic_year:
+        dtype: Int32
+      academic_term:
+        dtype: Utf8
+      tuition_fee:
+        dtype: Float64
+      scholarship_amount:
+        dtype: Float64
+      scholarship_percentage:
+        dtype: Float64
+        range: [0.0, 1.0]
+      education_loan_amount:
+        dtype: Float64
+      outstanding_fee:
+        dtype: Float64
+      payment_delay_days:
+        dtype: Int32
+        range: [0, 90]
+      fee_payment_ratio:
+        dtype: Float64
+        range: [0.0, 1.0]
+      financial_stress_index:
+        dtype: Float64
+        range: [0.0, 1.0]
+      financial_support_status:
+        dtype: Utf8
+        values:
+          - SelfFunded
+          - PartialScholarship
+          - FullScholarship
+          - LoanAssisted
+
+  institutional_financial:
+    grain: "one row per institution per academic term"
+    composite_primary_key: [institution_id, academic_year, academic_term]
+    foreign_keys:
+      institution_id: institutions.institution_id
+    partitioning: [academic_year, academic_term]
+    columns:
+      institution_id:
+        dtype: Utf8
+      academic_year:
+        dtype: Int32
+      academic_term:
+        dtype: Utf8
+      total_enrolment:
+        dtype: Int32
+      new_admissions:
+        dtype: Int32
+      student_retention_count:
+        dtype: Int32
+      student_dropout_count:
+        dtype: Int32
+      tuition_revenue:
+        dtype: Float64
+      scholarship_expenditure:
+        dtype: Float64
+      research_revenue:
+        dtype: Float64
+      government_grant_revenue:
+        dtype: Float64
+      operational_expenditure:
+        dtype: Float64
+      faculty_expenditure:
+        dtype: Float64
+      infrastructure_expenditure:
+        dtype: Float64
+      operating_surplus:
+        dtype: Float64
+      operating_margin:
+        dtype: Float64
+      liquidity_ratio:
+        dtype: Float64
+      debt_to_revenue_ratio:
+        dtype: Float64
+      revenue_volatility:
+        dtype: Float64
+      enrolment_volatility:
+        dtype: Float64
+      institutional_financial_risk_score:
+        dtype: Float64
+        range: [0.0, 1.0]
+        target: true
+      institutional_financial_risk_label:
+        dtype: Utf8
+        values:
+          - low_risk
+          - high_risk
+        target: true
+
+  institutional_resources:
+    grain: "one row per institution per academic term"
+    composite_primary_key: [institution_id, academic_year, academic_term]
+    columns:
+      institution_id:
+        dtype: Utf8
+      academic_year:
+        dtype: Int32
+      academic_term:
+        dtype: Utf8
+      classroom_capacity:
+        dtype: Int32
+      laboratory_capacity:
+        dtype: Int32
+      faculty_count:
+        dtype: Int32
+      administrative_staff_count:
+        dtype: Int32
+      infrastructure_utilization:
+        dtype: Float64
+        range: [0.0, 1.0]
+      computing_resource_capacity:
+        dtype: Int32
+      resource_pressure_index:
+        dtype: Float64
+      resource_allocation_efficiency:
+        dtype: Float64
+        range: [0.0, 1.0]
+
+  institutional_scenarios:
+    grain: "one row per counterfactual scenario"
+    primary_key: scenario_id
+    columns:
+      scenario_id:
+        dtype: Utf8
+        pattern: "^SCEN_\\d{7}$"
+      institution_id:
+        dtype: Utf8
+      baseline_academic_year:
+        dtype: Int32
+      baseline_academic_term:
+        dtype: Utf8
+      enrolment_change_percentage:
+        dtype: Float64
+      scholarship_change_percentage:
+        dtype: Float64
+      tuition_change_percentage:
+        dtype: Float64
+      retention_intervention_intensity:
+        dtype: Float64
+        range: [0.0, 1.0]
+      operational_cost_change_percentage:
+        dtype: Float64
+      faculty_resource_change_percentage:
+        dtype: Float64
+      infrastructure_investment_percentage:
+        dtype: Float64
+      simulated_revenue:
+        dtype: Float64
+      simulated_retention:
+        dtype: Float64
+      simulated_operating_margin:
+        dtype: Float64
+      simulated_financial_risk:
+        dtype: Float64
+        range: [0.0, 1.0]
+
+targets:
+  student_success:
+    table: student_academic
+    column: student_success_label
+    definition: "current_semester_cgpa >= 2.0 AND backlog_count == 0 (computed on stored rounded CGPA)"
+    threshold_source: "configs/default.yaml -> outcome_thresholds.student_success_cgpa"
+  institutional_financial_risk:
+    table: institutional_financial
+    column: institutional_financial_risk_label
+    definition: "institutional_financial_risk_score >= 0.60 (computed on stored rounded score)"
+    threshold_source: "configs/default.yaml -> outcome_thresholds.institutional_risk_high"

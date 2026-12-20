@@ -1,0 +1,6 @@
+# 10K student-term profile — runs in ~5 seconds on a laptop.
+target_student_term_records: 10000
+batch_student_size: 5000
+number_of_institutions: 8
+number_of_programmes: 40
+random_seed: 20240101

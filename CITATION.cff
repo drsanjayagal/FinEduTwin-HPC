@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use FinEduTwin-HPC, please cite both the software and the associated dataset release."
+title: "FinEduTwin-HPC: A Scalable Synthetic Academic-Financial Data Generation and Research Benchmark Framework"
+type: software
+version: "0.1.0"
+date-released: "2025-01-01"
+license: MIT
+repository-code: "https://github.com/<your-org>/FinEduTwin-HPC"
+url: "https://github.com/<your-org>/FinEduTwin-HPC"
+abstract: >-
+  A scalable, reproducible, privacy-aware synthetic academic-financial data
+  generation framework for research on joint institutional financial risk
+  and student success prediction. Generates 100M+ student-term records
+  with realistic temporal dependencies, hierarchical structure, and
+  comprehensive validation.
+keywords:
+  - synthetic data
+  - educational data mining
+  - digital twin
+  - higher education
+  - financial risk
+  - student success
+  - HPC
+  - reproducible research
+authors:
+  - name: "FinEduTwin Research Team"
+    # Add individual authors before publication
+    # - family-names: "Surname"
+    #   given-names: "Given"
+    #   orcid: "0000-0000-0000-0000"
+references:
+  - type: dataset
+    title: "FinEduTwin-HPC Synthetic Academic-Financial Dataset v0.1.0"
+    version: "0.1.0"
+    # DOI: "<fill after dataset upload>"
+    # url: "https://doi.org/<doi>"
+    license: MIT

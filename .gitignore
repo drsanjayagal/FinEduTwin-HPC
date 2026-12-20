@@ -1,0 +1,42 @@
+@"
+# ---- Large generated data (NEVER commit) ----
+data/
+outputs/
+reports/
+logs/
+_staging/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+
+# ---- IDE / editor ----
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Notebooks ----
+.ipynb_checkpoints/
+
+# ---- Git ----
+.git/
+"@ | Set-Content -Encoding UTF8 .gitignore
+
+# Verify
+Get-Content .gitignore | Select-Object -First 5

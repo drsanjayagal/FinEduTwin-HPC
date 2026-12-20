@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fin-edutwin"
+version = "0.1.0"
+description = "FinEduTwin-HPC — A Scalable Synthetic Academic–Financial Data Generation and Research Benchmark Framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "FinEduTwin Research Team"}]
+dependencies = [
+  "numpy>=1.26,<2.3",
+  "polars>=0.20,<1.20",
+  "pyarrow>=15.0,<20",
+  "scipy>=1.11,<1.16",
+  "scikit-learn>=1.4,<1.7",
+  "psutil>=5.9,<7",
+  "pydantic>=2.6,<2.10",
+  "PyYAML>=6.0,<7",
+  "tqdm>=4.66,<5",
+  "click>=8.1,<9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-cov>=5", "ruff>=0.5", "mypy>=1.10"]
+viz = ["matplotlib>=3.8", "seaborn>=0.13"]
+
+[project.scripts]
+fin-edutwin = "fin_edutwin.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

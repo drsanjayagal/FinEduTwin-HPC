@@ -1,0 +1,36 @@
+# FinEduTwin-HPC — privacy audit configuration.
+# Loaded by the privacy validator to determine which columns are checked for
+# PII-like names and which are used for singling-out analysis.
+
+version: "0.1.0"
+
+disclaimer: |
+  Records are synthetic. Synthetic generation is NOT equivalent to formal
+  differential privacy. No DP mechanism or epsilon accounting is implemented.
+  This audit reports synthetic-record properties only.
+
+pii_keywords:
+  - name
+  - email
+  - phone
+  - mobile
+  - ssn
+  - address
+  - passport
+  - national_id
+
+synthetic_id_patterns:
+  student_id:     "^STU_\\d{10}$"
+  institution_id: "^INST_\\d{5}$"
+  programme_id:   "^PROG_\\d{6}$"
+  scenario_id:    "^SCEN_\\d{7}$"
+
+quasi_identifier_columns:
+  - age_at_admission
+  - geographic_region
+  - socioeconomic_category
+  - gender_category
+  - first_generation_student
+
+sample_size: 50_000
+random_seed: 42

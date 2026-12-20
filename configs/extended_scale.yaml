@@ -1,0 +1,21 @@
+# FinEduTwin-HPC — extended scale profile (>100M student-term records).
+#
+# WARNING: not recommended for a local laptop. Intended for an HPC node or
+# a workstation with ≥32 GB RAM, ≥100 GB free disk, and 8+ CPU cores.
+# Expect 12-24 hours wall-clock for 200M records on a single machine.
+
+target_student_term_records: 200_000_000
+batch_student_size: 500_000        # requires ≥8 GB free RAM
+number_of_institutions: 100
+number_of_programmes: 800
+random_seed: 20240101
+parallel_workers: 1                # local single-process; multiprocessing future work
+
+notes: |
+  - 200M requested → ~256M actual student-term records (overshoot ~28%).
+  - Estimated output: ~12 GB total across all tables (Zstd-3).
+  - Estimated runtime: 8-14 hours on a 4-core machine, 3-6 hours on 8-core.
+  - For HPC: use a single node with ≥32 GB RAM; do not split across nodes
+    without re-deriving batch_id assignment per node (out of scope for v0.1.0).
+  - Checkpointed per batch. An interrupted run resumes cleanly with:
+        python -m fin_edutwin.cli resume -c configs/extended_scale.yaml -o <output>

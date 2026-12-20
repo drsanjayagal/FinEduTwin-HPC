@@ -1,0 +1,9 @@
+# 100M student-term profile.
+# Conservative memory: each batch writes ~2.5M rows (~150MB parquet @ zstd-3).
+# 40 batches → 100M student-term records.
+target_student_term_records: 100_000_000
+batch_student_size: 250_000
+number_of_institutions: 50
+number_of_programmes: 300
+random_seed: 20240101
+parallel_workers: 1

@@ -1,0 +1,6 @@
+# 1M student-term profile — ~2-3 minutes.
+target_student_term_records: 1_000_000
+batch_student_size: 25_000
+number_of_institutions: 25
+number_of_programmes: 120
+random_seed: 20240101

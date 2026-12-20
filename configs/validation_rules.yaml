@@ -1,0 +1,32 @@
+# FinEduTwin-HPC — validation thresholds.
+# Named validation_rules.yaml to avoid a naming collision with
+# configs/validation.yaml (which is a 1M-record generation profile).
+
+version: "0.1.0"
+
+statistical:
+  sample_size: 50_000
+  sanity_bounds:
+    attendance_percentage:  {mean: [40, 95]}
+    current_semester_cgpa:  {mean: [0.5, 3.5]}
+    financial_stress_index: {mean: [0.2, 0.8]}
+    operating_margin:       {mean: [-0.5, 0.5]}
+
+temporal:
+  students_sampled: 5_000
+  max_cgpa_delta_between_terms: 2.0
+
+fairness:
+  sample_size: 50_000
+  min_group_size_for_parity: 30
+  # Informational only — no automatic pass/fail on demographic parity.
+
+privacy:
+  sample_size: 50_000
+  # The privacy audit is informational; no automatic pass/fail.
+
+leakage:
+  cgpa_threshold: 2.0
+  cgpa_tolerance: 0.001
+  risk_threshold: 0.6
+  risk_tolerance: 0.0001
