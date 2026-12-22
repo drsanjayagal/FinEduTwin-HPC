@@ -1,235 +1,41 @@
 # FinEduTwin-HPC
 
-**A Machine Learning-Driven Framework for Generating and Validating
-Large-Scale Synthetic Academic--Financial Data for Joint Student Success
-and Institutional Financial Risk Prediction**
+**A Scalable Synthetic Academic--Financial Data Generation and Research
+Benchmark Framework**
 
-[![Version](https://img.shields.io/badge/version-0.1.0-informational)]()
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)]()
-[![License](https://img.shields.io/badge/license-MIT-green)]()
+[![Tests](https://img.shields.io/badge/tests-41%20passing-brightgreen)](tests/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](pyproject.toml)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
 
-FinEduTwin-HPC is a modular, reproducible framework for generating
-large-scale, longitudinal, relational synthetic data that connects
-student academic outcomes, student financial conditions, and
-institutional financial risk. It is designed for research in
-higher-education analytics, educational data mining, institutional risk
-modelling, digital-twin simulation, fairness auditing, privacy
-assessment, and explainable machine learning.
+FinEduTwin-HPC is a locally executable Python framework for generating
+large-scale, longitudinal, relational synthetic data connecting student
+academic performance, student financial conditions, institutional
+resources, and institutional financial risk.
 
-> **Important scope statement:** FinEduTwin-HPC generates synthetic data
-> using explicit statistical and causal mechanisms. It is **not** a
-> formal differential-privacy mechanism, and its generated data should
-> not be described as differentially private.
+The framework supports research and experimentation in:
 
-## Table of contents
+-   Joint modelling of student success and institutional financial risk.
+-   Higher-education digital-twin and counterfactual scenario analysis.
+-   Explainable machine learning on structured academic--financial data.
+-   Reproducible large-scale data engineering and benchmarking.
+-   Statistical, temporal, referential, fairness, privacy, and
+    label-leakage audits.
 
--   [Project objectives](#project-objectives)
--   [Key capabilities](#key-capabilities)
--   [Architecture](#architecture)
--   [Dataset design](#dataset-design)
--   [Generation profiles and reported
-    scale](#generation-profiles-and-reported-scale)
--   [Methodology](#methodology)
--   [Validation and responsible-use
-    audits](#validation-and-responsible-use-audits)
--   [Machine-learning baselines](#machine-learning-baselines)
--   [Technology stack](#technology-stack)
--   [Installation](#installation)
--   [Configuration and
-    reproducibility](#configuration-and-reproducibility)
--   [Command-line interface](#command-line-interface)
--   [Output organisation](#output-organisation)
--   [Research results at a glance](#research-results-at-a-glance)
--   [Known limitations](#known-limitations)
--   [Intended use](#intended-use)
--   [Repository contents](#repository-contents)
--   [Data availability](#data-availability)
--   [Citation](#citation)
--   [License](#license)
--   [Author](#author)
+> **Synthetic data, not formally private.** The dataset is generated
+> without real student records, institutional records, or financial
+> records. Synthetic generation is not equivalent to differential
+> privacy. No differential-privacy mechanism or epsilon accounting is
+> implemented. See
+> [`docs/PRIVACY_AND_ETHICS.md`](docs/PRIVACY_AND_ETHICS.md).
 
-## Project objectives
+## Project status
 
-The project addresses the lack of a shareable, longitudinal dataset in
-which academic, student-financial, and institutional-financial variables
-are represented together at scale.
-
-The framework is designed to:
-
-1.  Generate at least 100 million student-term records using a
-    deterministic, batch-oriented workflow.
-2.  Represent students, institutions, programmes, academic facts,
-    financial facts, institutional resources, and counterfactual
-    scenarios in a relational schema.
-3.  Encode cross-variable dependencies through latent traits and
-    term-by-term transitions rather than post-hoc correlation
-    adjustment.
-4.  Construct student-success and institutional-financial-risk outcomes
-    from documented model equations.
-5.  Validate structural, statistical, temporal, referential, fairness,
-    privacy, and label-leakage properties.
-6.  Support reproducible downstream machine-learning experiments.
-
-## Key capabilities
-
--   **Large-scale generation:** batch-oriented generation with staged
-    Parquet output and a partitioning pass.
--   **Longitudinal modelling:** term-by-term student state transitions,
-    with a maximum of 12 terms per student in the reported
-    configuration.
--   **Relational data model:** eight connected dimension, fact, and
-    scenario tables.
--   **Deterministic execution:** per-batch random-number streams derived
-    from NumPy `SeedSequence`.
--   **Checkpoint and resume:** atomic checkpoint state and stale
-    staging-file handling.
--   **Streaming data operations:** Polars `scan_parquet` is used by
-    validators and analytics so that processing can operate over
-    partitioned data.
--   **Financial accounting identities:** institutional revenue,
-    expenditure, margin, and risk variables are linked through
-    documented equations.
--   **Quality assurance:** seven validators and five streaming analytics
-    profilers.
--   **Baseline ML evaluation:** logistic regression, random forest, and
-    optional XGBoost and LightGBM models.
-
-## Architecture
-
-The framework is organised into the following layers:
-
-  -----------------------------------------------------------------------
-  Layer                               Responsibility
-  ----------------------------------- -----------------------------------
-  Configuration                       Pydantic v2 configuration
-                                      validation, defaults, and named
-                                      YAML profiles
-
-  Pipelines                           Generation orchestration,
-                                      checkpoint management, and manifest
-                                      management
-
-  Generators                          Institution, programme, student,
-                                      temporal, institutional-financial,
-                                      and scenario generation
-
-  Models                              Latent-variable sampling, bounded
-                                      distributions, outcome models, and
-                                      financial equations
-
-  Storage                             Per-batch staging, Parquet writing,
-                                      and partitioning by academic year
-                                      and term
-
-  Validation                          Seven streaming validators
-
-  Analytics                           Five streaming profiling operations
-
-  CLI                                 Generation, resume, validation,
-                                      analysis, reporting, and
-                                      system-information operations
-  -----------------------------------------------------------------------
-
-The generation workflow is:
-
-1.  Load and validate the selected YAML configuration.
-2.  Generate institution and programme dimensions using reserved
-    random-number streams.
-3.  Iterate over student batches using a batch-specific random-number
-    stream.
-4.  Generate student attributes and simulate academic and financial
-    states term by term.
-5.  Write batch outputs to staging Parquet files.
-6.  Update partial institutional aggregates and checkpoint state.
-7.  Finalise institutional financial facts and generate counterfactual
-    scenarios.
-8.  Partition staged facts by academic year and academic term.
-9.  Finalise the student dimension and reconcile row counts in the
-    generation manifest.
-10. Run validation and analytics over the resulting Parquet dataset.
-
-## Dataset design
-
-FinEduTwin-HPC produces eight tables.
-
-  ---------------------------------------------------------------------------------------------------------------------
-  Table                       Grain            Primary key                                             Rows in reported
-                                                                                                         full-scale run
-  --------------------------- ---------------- -------------------------------------------------- ---------------------
-  `students`                  One row per      `student_id`                                                  13,888,888
-                              student                                                             
-
-  `institutions`              One row per      `institution_id`                                                      50
-                              institution                                                         
-
-  `programmes`                One row per      `programme_id`                                                       300
-                              programme                                                           
-
-  `student_academic`          One row per      `(student_id, academic_year, academic_term)`                 128,163,629
-                              student per term                                                    
-
-  `student_financial`         One row per      `(student_id, academic_year, academic_term)`                 128,163,629
-                              student per term                                                    
-
-  `institutional_financial`   One row per      `(institution_id, academic_year, academic_term)`                   1,250
-                              institution per                                                     
-                              term                                                                
-
-  `institutional_resources`   One row per      `(institution_id, academic_year, academic_term)`                   1,250
-                              institution per                                                     
-                              term                                                                
-
-  `institutional_scenarios`   One row per      `scenario_id`                                                      2,000
-                              counterfactual                                                      
-                              scenario                                                            
-  ---------------------------------------------------------------------------------------------------------------------
-
-The reported full-scale inventory contains **270,220,996 rows across the
-eight tables**. The final partitioned Parquet output is approximately
-**5,931 MB (about 5.9 GB)**.
-
-### Main variable groups
-
-**Student dimension** - Synthetic student identifier - Admission year
-and term - Gender category - Socioeconomic category - Prior academic
-performance - Entrance score - First-generation-student indicator
-
-**Student academic facts** - Attendance - Internal assessment -
-Examination score - CGPA - Backlog count - Academic stress proxy -
-Dropout risk - Student-success label
-
-**Student financial facts** - Tuition - Scholarship - Loan - Outstanding
-fee - Payment delay - Fee-payment ratio - Financial-stress index -
-Financial-support status
-
-**Institutional financial facts** - Enrolment and retention counts -
-Tuition revenue - Scholarship expenditure - Research revenue -
-Government grants - Operating expenditure - Faculty and infrastructure
-expenditure - Operating surplus and margin - Liquidity ratio -
-Debt-to-revenue ratio - Revenue volatility - Institutional financial
-risk
-
-**Institutional resource facts** - Classroom and laboratory capacity -
-Faculty and administrative counts - Utilisation - Pressure index
-
-**Institutional scenarios** - Enrolment change - Tuition change -
-Simulated revenue - Retention - Simulated margin - Risk
-
-### Calendar convention
-
-The framework assigns a Fall--Spring pair to an academic year. In the
-reported full-scale configuration, the observed calendar span is 2018
-Fall to 2030 Fall. A student admitted in Fall of year `Y` reaches term
-12 in Spring of year `Y+6`; a student admitted in Spring of year `Y`
-reaches term 12 in Fall of year `Y+6`.
-
-## Generation profiles and reported scale
-
-Four configuration profiles are described in the project manuscript:
+The DeepSeek project record reports the following generation results:
 
   ------------------------------------------------------------------------------------------
-  Profile         Configuration                         Requested scale   Reported generated
-                                                                                     records
+  Profile         Configuration                               Requested  Actual student-term
+                                                   student-term records              records
   --------------- -------------------------------- -------------------- --------------------
   Development     `configs/development.yaml`                     10,000               12,793
 
@@ -237,194 +43,332 @@ Four configuration profiles are described in the project manuscript:
 
   Medium          `configs/medium_10m.yaml`                  10,000,000           12,816,742
 
-  Full scale      `configs/full_scale_100m.yaml`            100,000,000          128,163,629
+  Full scale      `configs/full_scale_100m.yaml`            100,000,000      **128,163,629**
   ------------------------------------------------------------------------------------------
 
-The generated student-term count can exceed the requested target because
-the configuration's student-count heuristic is conservative relative to
-the realised average number of terms per student. The reported
-implementation is designed to meet or exceed the requested record
-target.
+The full-scale generation is reported as 56 batches on a four-core
+Windows laptop with 12.7 GB RAM. The final partitioned Parquet dataset
+is reported at approximately 5.9 GB.
 
-The full-scale configuration reported: - 50 synthetic institutions - 300
-programmes - 13,888,888 synthetic students - 128,163,629 student-term
-records - 2,000 counterfactual scenarios - Approximately 5.9 GB of final
-partitioned Parquet output
+**Validation-status note:** The project transcript contains inconsistent
+statements about the final 100M validation state. Its release-status
+checklist explicitly records the seven-validator suite as passed at 10M,
+while instructing the user to run the strict 100M acceptance test. A
+later manuscript conclusion states that all seven validators passed at
+100M. Until the actual `validation/validation_summary.json` from the
+100M output is checked into or attached to the release, this README does
+not independently certify the 100M validation result. Run the command in
+[Full validation](#full-validation) and publish the resulting report.
+
+The transcript reports 41/41 tests passing. Re-run `pytest -q` against
+the exact repository checkout before making a release claim.
+
+## Architecture
+
+The framework follows a layered, batch-oriented design:
+
+1.  **Configuration:** YAML profiles are loaded and validated using
+    Pydantic v2.
+2.  **Dimensions:** institutions, programmes, and student attributes are
+    generated.
+3.  **Latent variables:** student ability, conscientiousness, and
+    financial need drive related observable attributes.
+4.  **Temporal simulation:** student academic and financial states are
+    simulated term by term. Features at term *t* depend only on prior
+    state and current-term inputs.
+5.  **Institutional accounting:** revenue, expenditure, operating
+    margin, liquidity, and financial risk are derived through accounting
+    identities.
+6.  **Scenario generation:** counterfactual institutional scenarios
+    perturb institutional baselines and recompute financial outcomes.
+7.  **Storage:** batches are written to staging Parquet files, then
+    compacted/partitioned by academic year and academic term.
+8.  **Checkpoint and manifest:** checkpoints support resumption; the
+    generation manifest reconciles row counts from output files.
+9.  **Validation and analytics:** streaming Polars scans operate over
+    the generated Parquet dataset.
+
+The implementation uses explicit parametric distributions and causal
+dependency paths. It does not use GANs, VAEs, copulas, or post-hoc
+resampling to manufacture correlations.
+
+## Dataset schema
+
+The dataset contains eight related tables.
+
+  ---------------------------------------------------------------------------
+  Table                       Grain                   Main purpose
+  --------------------------- ----------------------- -----------------------
+  `students`                  One row per student     Student-level
+                                                      demographic and
+                                                      admission attributes
+
+  `institutions`              One row per institution Institution
+                                                      characteristics
+
+  `programmes`                One row per programme   Programme
+                                                      characteristics and
+                                                      institution link
+
+  `student_academic`          One row per student per Academic performance,
+                              academic term           progression, stress,
+                                                      dropout risk, and
+                                                      student-success target
+
+  `student_financial`         One row per student per Tuition, scholarship,
+                              academic term           loan, outstanding fee,
+                                                      payment delay, and
+                                                      financial stress
+
+  `institutional_financial`   One row per institution Enrolment, revenue,
+                              per academic term       expenditure, margin,
+                                                      liquidity, volatility,
+                                                      and institutional-risk
+                                                      target
+
+  `institutional_resources`   One row per institution Classroom/lab capacity,
+                              per academic term       staffing, computing
+                                                      resources, and
+                                                      utilisation
+
+  `institutional_scenarios`   One row per             Perturbed
+                              counterfactual scenario enrolment/tuition and
+                                                      simulated institutional
+                                                      outcomes
+  ---------------------------------------------------------------------------
+
+### Reported full-scale composition
+
+The project manuscript reports approximately:
+
+-   13,888,888 students.
+-   50 institutions.
+-   300 programmes.
+-   128,163,629 student-academic rows.
+-   128,163,629 student-financial rows.
+-   1,250 institutional-financial rows.
+-   1,250 institutional-resources rows.
+-   2,000 institutional scenarios.
+
+The student-term target is exceeded because the student-count heuristic
+and realised average persistence produce an approximately 1.28 overshoot
+ratio. The framework's stated requirement is to generate at least the
+requested target.
+
+### Selected academic variables
+
+`student_academic` includes identifiers and term keys, semester number,
+course load, attendance percentage, internal assessment score,
+examination score, assignment completion, learning engagement, previous
+and current semester CGPA, backlog count, academic progress, academic
+stress proxy, dropout-risk score, student-success label, retention
+status, and completion status.
+
+### Selected financial variables
+
+`student_financial` includes tuition fee, scholarship amount and
+percentage, education-loan amount, outstanding fee, payment-delay days,
+fee-payment ratio, financial-stress index, and financial-support status.
+
+### Selected institutional variables
+
+`institutional_financial` includes total enrolment, new admissions,
+retention and dropout counts, tuition revenue, scholarship expenditure,
+research revenue, government grants, operating/faculty/infrastructure
+expenditure, operating surplus, operating margin, liquidity ratio,
+debt-to-revenue ratio, revenue volatility, enrolment volatility,
+financial-risk score, and financial-risk label.
+
+For the complete column-level contract, consult
+[`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) and
+`configs/schema.yaml`.
 
 ## Methodology
 
-### Latent traits and dependency modelling
+### Latent-trait generation
 
-The generator uses latent student traits for ability, conscientiousness,
-and financial need. Observable features are generated from these traits,
-contextual variables, prior state, and stochastic noise.
+Student-level latent traits include:
 
-The reported student latent vector is sampled from a correlated
-trivariate normal distribution with equicorrelation `ρ = 0.25`.
-Institutional latent traits use a separate correlated structure with
-reported equicorrelation `ρ = 0.30`.
+-   Ability
+-   Conscientiousness
+-   Financial need
 
-### Term-by-term academic simulation
+Observable attributes are generated from these traits,
+institutional/programme context, previous state, and bounded stochastic
+variation. Cross-variable relationships therefore emerge from shared
+latent causes and dependency paths.
 
-Academic variables are generated sequentially. Attendance, internal
-assessment, examination performance, CGPA, backlog, engagement, and
-stress are linked through documented equations and previous-term state.
-The transition design prevents future-term state from entering features
-for an earlier term.
+### Causal longitudinal simulation
 
-### Student financial simulation
+The temporal generator processes active students term by term. It
+updates academic and financial state after each term and stops emitting
+future records after a student enters the absorbing `Dropped` state.
 
-Student financial variables are derived from programme tuition,
-scholarship status, loan assistance, payment delay, and financial need.
-Financial stress evolves autoregressively, with scholarship support
-represented in the transition equation.
+The documented causal checks include:
 
-### Institutional financial construction
+-   Features at term *t* depend only on state from terms earlier than
+    *t*.
+-   No `future_` or `next_` feature is included in fact tables.
+-   `previous_semester_cgpa` is the lag of `current_semester_cgpa`.
+-   Semester number increments sequentially.
+-   No records are generated after a student's dropped term.
 
-Institutional financial variables are computed using transparent
-accounting identities. Total revenue combines tuition revenue, research
-revenue, and government grants. Total expenditure combines operating,
-faculty, infrastructure, and scholarship expenditure. Operating margin,
-liquidity, revenue volatility, and related terms feed the institutional
-risk score.
+### Institutional financial accounting
 
-### Outcome construction
+Institutional financial variables are derived rather than independently
+sampled:
 
-The student-success label is defined from stored rounded CGPA and
-backlog:
+``` text
+total_revenue =
+    tuition_revenue + research_revenue + government_grant
 
--   Success is positive when rounded CGPA is at least 2.0 and backlog
-    count is zero.
+total_expenditure =
+    operational_expenditure
+    + faculty_expenditure
+    + infrastructure_expenditure
+    + scholarship_expenditure
 
-The institutional financial-risk label is defined from the stored
-rounded institutional risk score:
+operating_surplus = total_revenue - total_expenditure
 
--   High risk is positive when the rounded risk score is at least 0.60.
+operating_margin =
+    operating_surplus / max(total_revenue, 1)
+```
 
-These labels are intentionally deterministic from stored features. This
-makes label consistency testable; it does not demonstrate real-world
-predictive validity.
+The institutional risk score combines clipped margin, liquidity, and
+volatility terms through a logistic function. The same accounting logic
+is applied to counterfactual scenarios.
 
-## Validation and responsible-use audits
+### Deterministic labels
 
-The framework describes seven validators, executed through streaming
-Polars queries.
+The student-success and institutional-financial-risk labels are
+generated from stored features and configured thresholds. This supports
+deterministic consistency checks. It also means that downstream ML
+scores primarily demonstrate recoverability of the synthetic
+label-generation rules, not predictive performance on real institutions.
+
+## Validation suite
+
+Seven validators are described. They use streaming operations where
+possible and are designed to test the framework's documented
+assumptions.
 
   -----------------------------------------------------------------------
-  Validator                           Purpose
+  Validator                           Main checks
   ----------------------------------- -----------------------------------
-  Structural                          Table presence, required columns,
-                                      null rates, uniqueness, and sampled
-                                      integrity checks
+  Structural                          Schema, types, nulls, uniqueness,
+                                      and required fields
 
-  Statistical                         Descriptive statistics, selected
-                                      correlations, and configured sanity
-                                      bounds
+  Statistical                         Distributions, correlations, and
+                                      configured sanity bounds
 
-  Temporal                            Term ordering, CGPA transitions,
-                                      dropout consistency, and
-                                      lagged-state checks
+  Temporal                            Chronology, CGPA transitions,
+                                      dropout consistency, and lagged
+                                      state
 
   Referential                         Foreign-key resolution to dimension
                                       tables
 
-  Fairness                            Group selection rates and
+  Fairness                            Per-group outcome distributions and
                                       demographic-parity differences
 
-  Privacy                             Synthetic identifier patterns,
-                                      PII-like column names, duplicate
-                                      sampling, and quasi-identifier
-                                      singling-out
+  Privacy                             Synthetic ID patterns, PII-like
+                                      column names, duplicate sampling,
+                                      and quasi-identifier diagnostics
 
-  Leakage                             Determinism of outcome labels from
-                                      stored rounded features
+  Leakage                             Deterministic label consistency and
+                                      absence of future/next feature
+                                      names
   -----------------------------------------------------------------------
 
-The manuscript reports that all seven validators passed with zero
-findings at the full-scale validation run. Fairness and privacy results
-are descriptive audits, not guarantees.
+Fairness and privacy checks are informational diagnostics; they are not
+guarantees. A passing validation run means the dataset satisfies the
+implementation's specified internal checks. It does not establish that
+the assumptions match a real university.
 
-### Reported fairness audit
+### Full validation
 
-The reported demographic-parity differences are:
+``` bash
+python -m fin_edutwin.cli validate \
+  -i data/generated_100m \
+  --full \
+  --strict \
+  --sample-size 100000
+```
 
-  Grouping                    Difference
-  ------------------------- ------------
-  Gender                          0.0096
-  Socioeconomic category          0.0365
-  First-generation status         0.0008
+Expected output files are written under:
 
-These values describe the generated dataset under the reported
-configuration. The framework does not enforce demographic parity, and
-downstream models require their own fairness assessment.
+``` text
+data/generated_100m/validation/
+```
 
-### Reported privacy audit
+The directory should contain validator-level JSON outputs,
+`validation_summary.json`, and a Markdown summary. Inspect
+`validation_summary.json`; do not infer success merely because the
+command completed.
 
-The manuscript reports: - Zero non-conforming synthetic identifiers
-across 13.9 million students. - Zero PII-named columns. - Zero exact
-duplicates in a 100,000-row sample. - 14.96% quasi-identifier
-singling-out at student-population level.
+## Analytics
 
-**These checks do not establish differential privacy or guarantee that
-re-identification is impossible.** No formal privacy budget or `(ε, δ)`
-accounting is implemented in version 0.1.0.
+Run:
+
+``` bash
+python -m fin_edutwin.cli analyze \
+  -i data/generated_100m \
+  --sample-size 100000
+```
+
+The five documented analytics outputs are:
+
+-   `dataset_summary.json` --- totals, entity counts, and year ranges.
+-   `dataset_profile.json` --- per-table schema, nulls, distinct counts,
+    and numeric ranges.
+-   `distribution_analysis.json` --- numeric-column quantiles.
+-   `correlation_analysis.json` --- academic, financial, and
+    cross-domain correlation matrices.
+-   `temporal_analysis.json` --- trends by academic year and term.
+
+The expected location is:
+
+``` text
+data/generated_100m/reports/analytics/
+```
 
 ## Machine-learning baselines
 
-The reported baseline evaluation includes: - Logistic regression -
-Random forest - XGBoost, where available - LightGBM, where available
+The manuscript reports baseline experiments using four classifiers,
+including logistic regression, random forest, XGBoost, and LightGBM.
 
-Two tasks are described:
+Reported ROC-AUC values reach:
 
-1.  **Student success:** a 500,000-record sample with a student-wise
-    train/test split and 27 features. Features that directly encode the
-    target are excluded.
-2.  **Institutional financial risk:** 1,250 institution-term rows with
-    an institution-wise split and 38 features. The target is
-    deterministic from observable financial features included in the
-    experiment.
+-   Up to 1.000 for student-success classification.
+-   Up to 0.999 for institutional financial-risk classification.
 
-The manuscript reports ROC-AUC up to 1.000 for student success and 0.999
-for institutional risk. These results demonstrate recoverability of the
-framework's own outcome equations under the stated experiment. They
-should not be interpreted as evidence of equivalent predictive
-performance on real institutional data.
+These are internal-consistency/learnability experiments on synthetic
+labels. In particular, the institutional-risk label is a deterministic
+function of financial features in the experiment. Near-perfect scores
+should not be interpreted as evidence of real-world predictive
+performance. The manuscript's reproducibility appendix identifies the
+baseline script as:
 
-## Technology stack
-
-  Component                  Technology
-  -------------------------- ----------------------------------------------
-  Language                   Python
-  Configuration validation   Pydantic v2
-  Numerical computation      NumPy, SciPy
-  Dataframe processing       Polars
-  Parquet I/O                PyArrow and Polars
-  Storage format             Parquet
-  Compression                Zstandard (Zstd)
-  Baseline ML                scikit-learn
-  Optional ML backends       XGBoost, LightGBM
-  Testing                    41-test suite, as reported in the manuscript
-
-The manuscript's experimental environment reports Python 3.15.2 and the
-following package versions: NumPy 2.5.5, Polars 2.2.0, PyArrow 26.0.1,
-SciPy 1.18.1, scikit-learn 1.10.0, Pydantic 2.14.4, PyYAML 6.0.5, and
-psutil 7.2.2. The reproducibility checklist specifies Python 3.11 or
-newer. Use the repository's actual dependency files as the installation
-authority.
+``` bash
+python scripts/13_baseline_models.py \
+  --dataset data/generated_100m \
+  --sample-size 500000
+```
 
 ## Installation
 
 ### Requirements
 
--   Python 3.11 or newer
--   Git
--   Sufficient disk space for the selected generation profile
--   A Windows, Linux, or macOS Python environment compatible with the
-    installed dependencies
+-   Python 3.11 or newer (Python 3.12 is recommended in the execution
+    guide).
+-   Git.
+-   For full-scale generation, the project guide recommends at least 4
+    GB free RAM and at least 10 GB free disk space.
+-   A compatible environment for the dependencies in `requirements.txt`.
 
-The full-scale dataset reported in the manuscript occupies approximately
-5.9 GB in partitioned Parquet format. Additional free space is required
-for staging files, intermediate outputs, validation, and backups.
+The project transcript records Windows testing on a four-core machine
+with 12.7 GB RAM. Full-scale generation is a substantial workload; close
+unnecessary applications and ensure adequate disk space.
 
 ### Clone the repository
 
@@ -433,265 +377,351 @@ git clone https://github.com/drsanjayagal/FinEduTwin-HPC.git
 cd FinEduTwin-HPC
 ```
 
-### Create and activate a virtual environment
+### Create a virtual environment
 
 **Windows PowerShell**
 
 ``` powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 ```
 
-**Linux or macOS**
+**Linux/macOS**
 
 ``` bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 ```
 
 ### Install dependencies
 
+On Windows, the execution guide recommends binary wheels for the main
+numerical/data packages to avoid requiring a local C compiler:
+
 ``` bash
-python -m pip install --upgrade pip
+pip install numpy polars pyarrow scipy scikit-learn --only-binary=:all:
+pip install psutil pydantic PyYAML tqdm click pytest pytest-cov
+pip install -e . --no-deps
+```
+
+Alternatively, install from the pinned/ranged dependency declarations in
+the repository:
+
+``` bash
 pip install -r requirements.txt
 pip install -e . --no-deps
 ```
 
-The editable installation command follows the project's reproducibility
-checklist. Install dependencies from the repository's
-`requirements.txt`; do not substitute unverified package versions.
+Use the repository's current `pyproject.toml` and `requirements.txt` as
+the authoritative dependency definitions.
 
-## Configuration and reproducibility
+## Quick start
 
-The framework uses YAML configuration profiles and a Pydantic v2
-configuration model. The model rejects unknown configuration keys and
-validates configured ranges.
+### Verify the environment
 
-The reproducibility checklist in the manuscript specifies:
+``` bash
+python -m fin_edutwin.cli system-info
+python -m fin_edutwin.cli --help
+pytest -q
+```
 
--   Python 3.11 or newer.
--   Install dependencies from `requirements.txt`.
--   Install the project in editable mode using
-    `pip install -e . --no-deps`.
--   Keep `configs/default.yaml` present and unmodified.
--   Select the intended profile, such as `configs/full_scale_100m.yaml`
-    for full-scale generation.
--   Use `random_seed: 20240101` to reproduce the reported configuration.
--   Use `max_terms_per_student: 12` for the reported experiments.
+The project transcript reports 41 passing tests.
 
-### Deterministic random-number streams
+### Generate a development dataset
 
-Per-batch random-number generators are derived from:
+``` bash
+python -m fin_edutwin.cli generate \
+  -c configs/development.yaml \
+  -o data/generated_dev \
+  --overwrite
+```
+
+Validate and analyse the development output:
+
+``` bash
+python -m fin_edutwin.cli validate \
+  -i data/generated_dev \
+  --full \
+  --strict
+
+python -m fin_edutwin.cli analyze \
+  -i data/generated_dev
+```
+
+### Generate the full-scale dataset
+
+The full-scale run is a long-running operation. The project provides a
+confirmation script:
+
+``` bash
+python scripts/06_generate_100m.py
+```
+
+The CLI alternative is:
+
+``` bash
+python -m fin_edutwin.cli generate \
+  -c configs/full_scale_100m.yaml \
+  -o data/generated_100m \
+  --overwrite
+```
+
+The project guide estimates 4--8 hours for the full-scale run at a
+250,000-student batch size. This is a planning estimate, not a measured
+benchmark for every machine. Checkpoints are written after each batch;
+use the resume command after an interrupted run.
+
+## CLI reference
+
+The documented module entry point is `python -m fin_edutwin.cli`. The
+installed console-script name is `fin-edutwin`.
+
+  Command                           Purpose
+  --------------------------------- ---------------------------------
+  `generate -c <config> -o <out>`   Generate a dataset
+  `resume -c <config> -o <out>`     Resume an interrupted run
+  `validate -i <dataset>`           Validate generated data
+  `analyze -i <dataset>`            Run analytics
+  `report -i <dataset>`             Generate reports
+  `system-info`                     Display environment information
+
+Examples:
+
+``` bash
+python -m fin_edutwin.cli resume \
+  -c configs/full_scale_100m.yaml \
+  -o data/generated_100m
+
+python -m fin_edutwin.cli report \
+  -i data/generated_100m
+```
+
+For all supported flags in the checked-out version:
+
+``` bash
+python -m fin_edutwin.cli --help
+python -m fin_edutwin.cli generate --help
+python -m fin_edutwin.cli validate --help
+```
+
+## Reproducibility
+
+The default random seed is `20240101`. The full-scale profile uses:
+
+  Parameter                         Full-scale value
+  ------------------------------- ------------------
+  `target_student_term_records`          100,000,000
+  `batch_student_size`                       250,000
+  `number_of_institutions`                        50
+  `number_of_programmes`                         300
+  `random_seed`                             20240101
+  `parallel_workers`                               1
+  `max_terms_per_student`                         12
+
+Per-batch random-number streams are derived using:
 
 ``` python
 numpy.random.SeedSequence([master_seed, batch_id])
 ```
 
-Reserved non-negative batch identifiers are used for institution,
-programme, and institutional-financial generation so their streams do
-not collide with student batch identifiers. This design supports
-reproducibility across batch processing and resume operations.
+The same configuration and seed are intended to reproduce identical
+generated values. The generation manifest records the configuration
+snapshot, generator version, Python/dependency versions, and reconciled
+table counts.
 
-### Checkpointing and resume
+The project documentation states that batch size affects runtime and
+memory, but not generated values. Confirm reproducibility with
+`tests/test_reproducibility.py` on the exact release checkout.
 
-The pipeline writes checkpoint state atomically after batches. On
-resume, it skips completed batches and prunes staging files that are not
-represented in the checkpoint state. The manifest reconciles completed
-row counts from Parquet metadata after the partition pass.
+## Output layout
 
-## Command-line interface
-
-The project manuscript identifies the following CLI operations:
-
-  -----------------------------------------------------------------------
-  Operation                           Purpose
-  ----------------------------------- -----------------------------------
-  `generate`                          Generate synthetic data using a
-                                      configuration profile
-
-  `resume`                            Resume an interrupted generation
-                                      run
-
-  `validate`                          Execute data-quality validators
-
-  `analyze`                           Run streaming analytics and
-                                      profiling
-
-  `report`                            Produce reports from generation,
-                                      validation, or analytics outputs
-
-  `system-info`                       Report system information
-  -----------------------------------------------------------------------
-
-The manuscript does not specify the installed console-script name or the
-complete argument syntax. To avoid publishing invented commands, inspect
-the entry point declared in the repository's packaging configuration and
-then use its help output:
-
-``` bash
-# Replace <cli-entry-point> with the actual script declared by the project.
-<cli-entry-point> --help
-<cli-entry-point> generate --help
-<cli-entry-point> validate --help
-```
-
-The full validation mode described in the manuscript is:
+The documented dataset layout includes:
 
 ``` text
-validate --full --strict --sample-size 100000
+data/generated_100m/
+├── dimensions/
+│   ├── students/
+│   ├── institutions/
+│   └── programmes/
+├── facts/
+│   ├── student_academic/
+│   ├── student_financial/
+│   ├── institutional_financial/
+│   └── institutional_resources/
+├── scenarios/
+│   └── institutional_scenarios/
+├── metadata/
+│   └── generation_manifest.json
+├── validation/
+└── reports/
+    └── analytics/
 ```
 
-Run the command through the actual installed CLI entry point in your
-checkout.
+Fact tables are stored as partitioned Apache Parquet using Zstandard
+compression, partitioned by `academic_year` and `academic_term`.
+Dimension and scenario tables are stored as Parquet outputs. The exact
+on-disk layout should be confirmed against the generated manifest and
+current implementation.
 
-## Output organisation
+## Operational scripts and documentation
 
-The documented pipeline uses: - A staging area containing per-batch
-Parquet files. - A partition pass that organises final fact data by
-academic year and academic term. - Dimension and fact tables. -
-Institutional scenario output. - An atomic checkpoint state file. - A
-generation manifest containing reconciled row counts.
+The project record describes:
 
-The exact root output directory and all filenames should be taken from
-the selected YAML configuration and the repository implementation; they
-are not assumed here.
+-   12 operational scripts under `scripts/`.
+-   13 documentation files under `docs/`.
+-   6 analysis notebooks under `notebooks/`.
+-   41 tests under `tests/`.
+-   GitHub Actions workflows and issue/pull-request templates under
+    `.github/`.
 
-## Research results at a glance
+Important documentation includes:
 
-The manuscript reports the following outcomes for the evaluated
-configuration:
+  ---------------------------------------------------------------------------
+  File                                    Purpose
+  --------------------------------------- -----------------------------------
+  `docs/ARCHITECTURE.md`                  Layered design, data flow,
+                                          checkpointing, and durability
 
--   128,163,629 student-term records at full scale.
--   270,220,996 total rows across eight tables.
--   Approximately 5,931 MB of final Parquet output.
--   50 synthetic institutions and 300 programmes.
--   Seven validators passing with zero findings in the reported
-    full-scale validation.
--   41 passing tests.
--   Pearson correlations consistent with the generator's designed
-    dependencies, including attendance--examination `r = 0.582`,
-    internal-assessment--examination `r = 0.859`, and
-    backlog--examination `r = -0.838`.
--   Baseline ROC-AUC up to 1.000 for student success and 0.999 for
-    institutional financial risk in the reported experiments.
+  `docs/DATA_DICTIONARY.md`               Column-level schema
 
-These are results reported for the described synthetic configuration and
-evaluation protocol. They are not claims of external validity against
-real institutional data.
+  `docs/DATA_GENERATION_METHODOLOGY.md`   Statistical and causal generation
+                                          formulas
 
-## Known limitations
+  `docs/PRIVACY_AND_ETHICS.md`            Privacy and ethics limitations
 
-1.  **No formal differential privacy:** the framework does not implement
-    an `(ε, δ)`-DP mechanism or privacy-budget accounting.
-2.  **Descriptive privacy and fairness audits:** the reported metrics
-    are diagnostics, not guarantees of anonymity, fairness, or absence
-    of re-identification risk.
-3.  **No external validation against real institutional data:** the
-    generated relationships are validated against the framework's own
-    design assumptions.
-4.  **Conservative absolute feature levels:** the manuscript reports
-    mean attendance of 53.14%, mean examination score of 36.48, and mean
-    CGPA of 2.135. These levels are lower than typical institutional
-    values discussed in the manuscript. Users requiring different
-    marginal levels should recalibrate the generator and document the
-    changes.
-5.  **Competing latent-trait paths:** shared latent traits can produce
-    cross-domain correlations that differ from simple intuitive
-    expectations. Consult the reported correlation matrix before
-    interpreting association directions.
-6.  **Machine-learning results are internal-consistency tests:** high
-    scores reflect recoverability of synthetic outcome equations and do
-    not establish real-world predictive performance.
-7.  **Single-node generation:** the reported implementation does not
-    distribute generation across cluster nodes. Parallel-worker support
-    is described as reserved for future work.
-8.  **Performance measurement caveat:** the manuscript states that 100M
-    wall-clock time and peak process memory were not recorded during
-    execution and that some 100M performance values are extrapolated
-    from 10M measurements. Do not report extrapolated values as direct
-    measurements.
+  `docs/REPRODUCIBILITY.md`               Reproduction instructions
 
-## Intended use
+  `docs/VALIDATION_PROTOCOL.md`           Seven-validator protocol
 
-FinEduTwin-HPC is intended for: - Research on synthetic educational and
-institutional-financial data. - Testing relational and longitudinal
-data-processing pipelines. - Benchmarking educational data-mining
-methods on generated data. - Studying model behaviour under known
-synthetic dependency structures. - Demonstrating validation,
-fairness-audit, and privacy-audit workflows. - Exploring institutional
-policy scenarios in controlled simulations. - Teaching and reproducible
-research in higher-education analytics.
+  `docs/DATASET_CARD.md`                  Dataset summary and intended use
 
-It should not be used as a substitute for external validation,
-institutional financial statements, real student records, or evidence
-for consequential decisions about individual students or institutions.
+  `docs/PERFORMANCE_BENCHMARKING.md`      Performance methodology and
+                                          benchmark records
 
-## Repository contents
+  `docs/RELEASE_CHECKLIST.md`             Release acceptance checklist
+  ---------------------------------------------------------------------------
 
-The project manuscript describes a release containing source code, YAML
-configurations, operational scripts, documentation, and tests. The exact
-live repository tree may evolve. The repository URL is:
+## Performance and measurement caveats
 
-https://github.com/drsanjayagal/FinEduTwin-HPC
+The project record reports 128,163,629 student-term rows in 56 batches
+and approximately 5.9 GB of final Parquet output. The transcript
+contains inconsistent performance statements: one section says 100M
+wall-clock time and peak process memory were not recorded and that some
+values were extrapolated from 10M measurements; another manuscript
+conclusion reports bounded peak memory of 1.2 GB. Accordingly:
 
-Consult the repository itself for the current file and directory layout.
+-   Treat the 5.9 GB output size and generated row count as reported
+    dataset facts, subject to checking the actual output.
+-   Do not present a 100M wall-clock time, peak RAM, or records/second
+    as directly measured unless the run's measurement log is available.
+-   Update `docs/PERFORMANCE_BENCHMARKING.md` with measurements from the
+    actual machine and run.
+-   Record CPU, RAM, operating system, Python version, dependency
+    versions, elapsed time, peak RSS, output size, and throughput.
+
+## Limitations and responsible use
+
+1.  **No real-world validation:** the generated distributions and
+    relationships reflect the model's assumptions, not a calibrated
+    representation of a specific university.
+2.  **No formal differential privacy:** no DP mechanism or epsilon
+    accounting is implemented.
+3.  **Fairness is not enforced:** group differences are reported
+    descriptively; downstream models require independent fairness
+    audits.
+4.  **Single-node generation:** distributed generation across HPC nodes
+    is future work; the full-scale profile sets `parallel_workers: 1`.
+5.  **No student transfers:** each student remains in one institution
+    and one programme; cross-institution/programme migration is not
+    modelled.
+6.  **Conservative absolute levels:** the manuscript notes that
+    attendance and examination-score means are lower than typical
+    real-world levels, although intended relationships between variables
+    are represented.
+7.  **Institutional heterogeneity is simplified:** institutions share
+    generative equations with institution-level latent variation;
+    institution-type-specific dynamics are not fully modelled.
+8.  **Synthetic ML scores are not deployment evidence:** high ROC-AUC
+    values demonstrate learnability of generated labels, not validated
+    performance on real student or institutional data.
+
+Do not use this dataset as a substitute for real institutional records,
+as evidence about an actual university, or as the sole basis for
+consequential student, financial, legal, or policy decisions.
+
+## Privacy and ethics
+
+The project states that no real student, institutional, or financial
+records were used. Identifiers follow synthetic patterns:
+
+-   `STU_\d{10}`
+-   `INST_\d{5}`
+-   `PROG_\d{6}`
+-   `SCEN_\d{7}`
+
+The privacy audit checks synthetic identifier formats, PII-like column
+names, duplicate samples, and quasi-identifier singling-out. These
+checks are descriptive and do not provide a formal privacy guarantee.
 
 ## Data availability
 
-The manuscript states that source code, configuration files, validation
-reports, and the generation manifest are available in the GitHub
-repository.
+The source code, YAML configurations, validation reports, and generation
+manifest are associated with the GitHub repository:
 
-It also describes a planned Zenodo deposit for the approximately 5.9 GB
-full-scale dataset. The manuscript contains a placeholder DOI
-(`10.5281/zenodo.XXXXXXX`). **This placeholder is not a valid dataset
-DOI.** Replace it with the actual Zenodo DOI only after the record has
-been published and the identifier assigned.
+https://github.com/drsanjayagal/FinEduTwin-HPC
+
+The approximately 5.9 GB full-scale dataset is intended for deposit in
+Zenodo or an institutional/public research repository. The project
+transcript contains the placeholder DOI `10.5281/zenodo.XXXXXXX`; this
+is **not a valid DOI**. Replace it with the actual persistent DOI only
+after the dataset record has been published.
+
+Do not commit the full generated dataset to Git. The project
+instructions recommend excluding generated data, staging files,
+checkpoints, virtual environments, caches, and IDE files through
+`.gitignore`.
 
 ## Citation
 
-If you use this software or its generated data in academic work, cite
-the associated FinEduTwin-HPC research paper and the software release
-when the final bibliographic details are available.
+See [`CITATION.cff`](CITATION.cff) in the repository for the canonical
+software citation.
 
-The manuscript title is:
-
-> A Machine Learning-Driven Framework for Generating and Validating
-> Large-Scale Synthetic Academic--Financial Data for Joint Student
-> Success and Institutional Financial Risk Prediction
-
-**Author:** Sanjay Agal\
+**Project:** FinEduTwin-HPC v0.1.0\
+**Author:** Dr. Sanjay Agal\
 **Affiliation:** Department of Artificial Intelligence and Data Science,
 Faculty of Engineering and Technology, Parul University, Vadodara,
 Gujarat, India.
 
-Add the final journal citation, DOI, software version, and dataset DOI
-here after publication or repository archival. Do not cite placeholder
-identifiers.
+**Manuscript title:**
+
+*A Machine Learning-Driven Framework for Generating and Validating
+Large-Scale Synthetic Academic--Financial Data for Joint Student Success
+and Institutional Financial Risk Prediction*
+
+Add the final journal reference and the actual software/dataset DOI when
+assigned. Do not use placeholder identifiers in a published citation.
 
 ## License
 
-The project manuscript identifies FinEduTwin-HPC version 0.1.0 as
-released under the MIT License. Refer to the repository's `LICENSE` file
-for the authoritative license text and verify that it is present in the
-release you use.
+The project is identified as MIT-licensed. See [`LICENSE`](LICENSE) for
+the authoritative license text.
 
-## Author
+## Author and project
 
 **Dr. Sanjay Agal**\
 Department of Artificial Intelligence and Data Science\
 Faculty of Engineering and Technology\
 Parul University, Vadodara, Gujarat, India
 
-GitHub: https://github.com/drsanjayagal
-
-Project: https://github.com/drsanjayagal/FinEduTwin-HPC
+-   GitHub: https://github.com/drsanjayagal
+-   Repository: https://github.com/drsanjayagal/FinEduTwin-HPC
 
 ------------------------------------------------------------------------
 
-*Documentation note: This README describes the implementation and
-experimental details stated in the project manuscript. Where the
-manuscript does not provide an exact executable name, command syntax, or
-output root path, this README deliberately avoids inventing one. Update
-those details from the released source code before tagging a public
-software release.*
+*This README consolidates the repository design, commands, dataset
+description, and status information documented in the supplied
+FinEduTwin-HPC project transcript. Verify all release-sensitive claims
+against the actual source checkout, generated manifest, validation
+summary, and benchmark logs before publishing a tagged release.*
